@@ -1,14 +1,36 @@
 const express = require('express');
 const router = express.Router();
-const { Game } = require('../database/models');
+const { Game, Score, User } = require('../database/models');
+const { authenticate } = require('../middleware/auth');
+const requireRole = require('../middleware/roles');
 
-// GET /api/games
+router.use(authenticate, requireRole('admin'));
+
+// Special endpoint
+router.get('/:id/leaderboard', async (req, res) => {
+    const game = await Game.findByPk(req.params.id);
+
+    if (!game) {
+        return res.status(404).json({ error: 'Game not found' });
+    }
+
+    const topScores = await Score.findAll({
+        where: { gameId: game.id },
+        order: [['scoreValue', 'DESC']],
+        limit: 10,
+        include: [{ model: User, attributes: ['username'] }]
+    });
+
+    res.json(topScores);
+});
+
+// GET /api/games 
 router.get('/', async (req, res) => {
     const games = await Game.findAll();
     res.json(games);
 });
 
-// GET /api/games/:id - Return a specific game by ID
+// GET /api/games/:id 
 router.get('/:id', async (req, res) => {
     const game = await Game.findByPk(req.params.id);
 
@@ -20,7 +42,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/games - Create a new game
-router.post('/', async (req, res) => {
+router.post('/', requireRole('admin'), async (req, res) => {
     const newGame = await Game.create({
         title: req.body.title,
         genre: req.body.genre,
@@ -31,53 +53,32 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/games/:id - Update an existing game
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireRole('admin'), async (req, res) => {
     const game = await Game.findByPk(req.params.id);
 
-    if (score) {
-        res.json(score);
-    } else {
-        res.status(404).json({ error: 'Score not found' });
+    if (!game) {
+        return res.status(404).json({ error: 'Game not found' });
     }
-});
 
-// POST /api/scores - Create new score
-router.post('/', async (req, res) => {
-    const newScore = await Score.create({
-        scoreValue: req.body.scoreValue,
-        userId: req.body.userId,
-        gameId: req.body.gameId
+    await game.update({
+        title: req.body.title,
+        genre: req.body.genre
     });
 
-    res.status(201).json(newScore);
+    res.json(game);
 });
 
-// PUT /api/scores/:id - Update score
-router.put('/:id', async (req, res) => {
-    const score = await Score.findByPk(req.params.id);
+// DELETE /api/games/:id 
+router.delete('/:id', requireRole('admin'), async (req, res) => {
+    const game = await Game.findByPk(req.params.id);
 
-    if (!score) {
-        return res.return(404).json({ error: 'Score not found' });
+    if (!game) {
+        return res.status(404).json({ error: 'Game not found' });
     }
 
-    await score.update({
-        scoreValue: req.body.scoreValue
-    });
+    await game.destroy();
 
-    res.json(score);
-});
-
-// DELETE /api/scores/:id 
-router.delete('/:id', async (req, res) => {
-    const score = await Score.findByPk(req.params.id);
-
-    if (!score) {
-        return res.return(404).json({ error: 'Score not found' });
-    }
-
-    await score.destroy();
-    
-    res.json({ message: 'Score deleted successfully', score: score})
+    res.json({ message: 'Game deleted successfully', game: game });
 });
 
 module.exports = router;

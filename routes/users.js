@@ -2,6 +2,8 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const router = express.Router();
 const { User } = require('../database/models');
+const { authenticate } = require('../middleware/auth');
+const requireRole = require('../middleware/roles');
 
 // GET /api/users 
 // Exclude password
@@ -26,24 +28,24 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/users
-router.post('/', async (req, res) => {
-    // Hash password before saving it
-    const hashedPassword = await bcrypt.hash(req.body.password, 10);
+// router.post('/', async (req, res) => {
+//     // Hash password before saving it
+//     const hashedPassword = await bcrypt.hash(req.body.password, 10);
 
-    const newUser = await User.create({
-        username: req.body.username,
-        email: req.body.email,
-        password: hashedPassword,
-        role: req.body.role
-    });
+//     const newUser = await User.create({
+//         username: req.body.username,
+//         email: req.body.email,
+//         password: hashedPassword,
+//         role: req.body.role
+//     });
 
-    res.status(201).json({
-        id: newUser.id,
-        username: newUser.username,
-        email: newUser.email,
-        role: newUser.role
-    });
-});
+//     res.status(201).json({
+//         id: newUser.id,
+//         username: newUser.username,
+//         email: newUser.email,
+//         role: newUser.role
+//     });
+// });
 
 // PUT /api/users/:id - Update an existing user
 router.put('/:id', async (req, res) => {

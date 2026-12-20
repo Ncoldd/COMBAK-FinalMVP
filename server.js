@@ -8,7 +8,7 @@ const errorHandler = require('./middleware/errorHandler');
 const gamesRouter = require('./routes/games');
 const scoresRouter = require('./routes/scores.js');
 const usersRouter = require('./routes/users');
-
+const authRouter = require('./routes/auth');
 
 
 // Middleware to parse requests
@@ -18,9 +18,11 @@ app.use(express.json());
 app.use(logger);
 
 // Router mount
+app.use('/api/auth', authRouter);
 app.use('/api/games', gamesRouter);
 app.use('/api/scores', scoresRouter);
 app.use('/api/users', usersRouter);
+
 
 // Handle nonexistent routes
 app.use((req, res) => {
