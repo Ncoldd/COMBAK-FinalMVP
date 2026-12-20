@@ -3,6 +3,7 @@
 REST API for games, players, and scores with JWT authentication and role-based access. Built with Node.js, Express, and Sequelize with SQLite.
 
 Deployed API: https://combak-finalmvp.onrender.com
+
 Postman docs: https://documenter.getpostman.com/view/60222443/2sBYPzUpry
 
 ## Setup
